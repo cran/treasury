@@ -112,8 +112,8 @@ clean_bill_rate <- function(dt) {
   dt[, type := gsub("round_b1_", "", tolower(type), fixed = TRUE)]
   dt[, type := gsub("_2$", "", type)]
   dt[, maturity := strsplit(type, "_", fixed = TRUE)]
-  dt[, type := vapply(maturity, `[[`, "", 1L)]
-  dt[, maturity := vapply(maturity, `[[`, "", 2L)]
+  dt[, type := vapply(maturity, \(x) x[[1L]], "")]
+  dt[, maturity := vapply(maturity, \(x) x[[2L]], "")]
   dt[, maturity := gsub("wk", " weeks", maturity, fixed = TRUE)]
   dt[, c("date", "type", "maturity", "value")][]
 }
@@ -192,7 +192,7 @@ tr_real_yield_curve <- function(date = NULL) {
   if (is.null(dt)) {
     return()
   }
-  clean_real_yield_curves(dt)
+  clean_real_yield_curve(dt)
 }
 
 parse_real_yield_curve <- function(x) {
@@ -208,7 +208,7 @@ parse_real_yield_curve <- function(x) {
   )
 }
 
-clean_real_yield_curves <- function(dt) {
+clean_real_yield_curve <- function(dt) {
   dt[, maturity := gsub("tc_", "", tolower(maturity), fixed = TRUE)]
   dt[, maturity := gsub("(\\d+)(\\w+)", "\\1 \\2", maturity)][]
 }
@@ -267,8 +267,10 @@ tr_make_request <- function(data, date) {
   req <- request(
     "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml" # nolint
   ) |>
-    req_user_agent("treasury (https://m-muecke.github.io/treasury)") |>
-    req_url_query(data = data, "{nm}" := date) # nolint
+    req_user_agent(treasury_user_agent()) |>
+    req_url_query(data = data, "{nm}" := date) |> # nolint
+    req_retry(max_tries = 3L) |>
+    req_tr_cache()
 
   if (date == "all") {
     req_perform_iterative(
