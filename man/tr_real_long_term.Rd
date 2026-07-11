@@ -14,7 +14,8 @@ tr_real_long_term(date = NULL)
 Date in format yyyy or yyyymm. If \code{NULL}, all data is returned. Default \code{NULL}.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} containing the rates or \code{NULL} when no entries were found.
+A \code{\link[data.table:data.table]{data.table::data.table()}} containing the rates, or \code{NULL} when no entries were found. The
+\code{updated_at} column gives the feed's last update time as a \code{POSIXct} (UTC).
 }
 \description{
 The Long-Term Real Rate Average is the unweighted average of bid real yields
@@ -30,10 +31,10 @@ tr_real_long_term(2022)
 }
 }
 \seealso{
-Other interest rate: 
-\code{\link{tr_bill_rate}()},
-\code{\link{tr_long_term_rate}()},
-\code{\link{tr_real_yield_curve}()},
-\code{\link{tr_yield_curve}()}
+Other interest rate:
+\code{\link[=tr_bill_rate]{tr_bill_rate()}},
+\code{\link[=tr_long_term_rate]{tr_long_term_rate()}},
+\code{\link[=tr_real_yield_curve]{tr_real_yield_curve()}},
+\code{\link[=tr_yield_curve]{tr_yield_curve()}}
 }
 \concept{interest rate}

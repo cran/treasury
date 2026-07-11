@@ -1,6 +1,6 @@
 Package: treasury
 Title: Client for US Treasury XML Feed and Published Data
-Version: 0.5.0
+Version: 0.6.0
 Authors@R: 
     person("Maximilian", "Mücke", , "muecke.maximilian@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0009-0000-9432-9795"))
@@ -16,14 +16,16 @@ URL: https://m-muecke.github.io/treasury/,
 BugReports: https://github.com/m-muecke/treasury/issues
 Depends: R (>= 4.1.0)
 Imports: curl, data.table (>= 1.16.0), httr2 (>= 1.0.0), xml2
-Suggests: ggplot2, readxl, scales, testthat (>= 3.0.0)
+Suggests: ggplot2, knitr, readxl, scales, testthat (>= 3.0.0)
+Config/Needs/website: knitr, rmarkdown
+Config/roxygen2/markdown: TRUE
+Config/roxygen2/version: 8.0.0
 Config/testthat/edition: 3
 Encoding: UTF-8
-RoxygenNote: 7.3.3
 NeedsCompilation: no
-Packaged: 2026-03-21 12:32:24 UTC; mmuecke
+Packaged: 2026-07-11 15:39:26 UTC; mmuecke
 Author: Maximilian Mücke [aut, cre] (ORCID:
     <https://orcid.org/0009-0000-9432-9795>)
 Maintainer: Maximilian Mücke <muecke.maximilian@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-03-21 12:50:02 UTC
+Date/Publication: 2026-07-11 15:50:02 UTC

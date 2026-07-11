@@ -14,15 +14,17 @@ tr_long_term_rate(date = NULL)
 Date in format yyyy or yyyymm. If \code{NULL}, all data is returned. Default \code{NULL}.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} containing the rates or \code{NULL} when no entries were found.
+A \code{\link[data.table:data.table]{data.table::data.table()}} containing the rates, or \code{NULL} when no entries were found. The
+\code{updated_at} column gives the feed's last update time as a \code{POSIXct} (UTC).
 }
 \description{
 Treasury ceased publication of the 30-year constant maturity series on
 February 18, 2002 and resumed that series on February 9, 2006.
 To estimate a 30-year rate during that time frame, this series includes the
-Treasury 20-year Constant Maturity rate and an "adjustment factor," which may be
+Treasury 20-year Constant Maturity rate and an "adjustment factor", which may be
 added to the 20-year rate to estimate a 30-year rate during the period of time in
-which Treasury did not issue the 30-year bonds.
+which Treasury did not issue the 30-year bonds. The adjustment factor is returned in the
+\code{extrapolation_factor} column and is \code{NA} outside of that period.
 }
 \examples{
 \donttest{
@@ -33,10 +35,10 @@ tr_long_term_rate(2022)
 }
 }
 \seealso{
-Other interest rate: 
-\code{\link{tr_bill_rate}()},
-\code{\link{tr_real_long_term}()},
-\code{\link{tr_real_yield_curve}()},
-\code{\link{tr_yield_curve}()}
+Other interest rate:
+\code{\link[=tr_bill_rate]{tr_bill_rate()}},
+\code{\link[=tr_real_long_term]{tr_real_long_term()}},
+\code{\link[=tr_real_yield_curve]{tr_real_yield_curve()}},
+\code{\link[=tr_yield_curve]{tr_yield_curve()}}
 }
 \concept{interest rate}

@@ -13,8 +13,4 @@
 #' @importFrom httr2 resps_successes
 "_PACKAGE"
 
-utils::globalVariables(c("maturity", "yearmonth", "rate_type", "type"))
-
-treasury_user_agent <- function() {
-  sprintf("treasury/%s", utils::packageVersion("treasury"))
-}
+utils::globalVariables(c("maturity", "yearmonth", "rate_type", "type", "updated_at"))

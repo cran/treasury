@@ -17,7 +17,8 @@ tr_bill_rates(date = NULL)
 Date in format yyyy or yyyymm. If \code{NULL}, all data is returned. Default \code{NULL}.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} containing the rates or \code{NULL} when no entries were found.
+A \code{\link[data.table:data.table]{data.table::data.table()}} containing the rates, or \code{NULL} when no entries were found. The
+\code{updated_at} column gives the feed's last update time as a \code{POSIXct} (UTC).
 }
 \description{
 These rates are the daily secondary market quotations on the most recently
@@ -35,6 +36,9 @@ yield based on the purchase price, discount, and a 365- or 366-day year. The
 Coupon Equivalent can be used to compare the yield on a discount bill to the
 yield on a nominal coupon security that pays semiannual interest with the
 same maturity date.
+
+The \code{maturity_date} and \code{cusip} columns give the maturity date and CUSIP of the specific
+bill quoted for each maturity tranche.
 }
 \section{Deprecated functions}{
 
@@ -51,10 +55,10 @@ tr_bill_rate(2022)
 }
 }
 \seealso{
-Other interest rate: 
-\code{\link{tr_long_term_rate}()},
-\code{\link{tr_real_long_term}()},
-\code{\link{tr_real_yield_curve}()},
-\code{\link{tr_yield_curve}()}
+Other interest rate:
+\code{\link[=tr_long_term_rate]{tr_long_term_rate()}},
+\code{\link[=tr_real_long_term]{tr_real_long_term()}},
+\code{\link[=tr_real_yield_curve]{tr_real_yield_curve()}},
+\code{\link[=tr_yield_curve]{tr_yield_curve()}}
 }
 \concept{interest rate}
