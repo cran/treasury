@@ -20,7 +20,9 @@
 #' @param type (`character(1)`)\cr
 #'   Either `"monthly"` or `"end-of-month"`. Default is `"monthly"`.
 #' @param year (`NULL` | `integer(1)`)\cr
-#'   Year to download. Default is `NULL`. If `NULL`, then all available years are downloaded.
+#'   Year to download. Default is `NULL`. If `NULL`, then all available years are downloaded. The
+#'   earliest year available depends on `x`: 1978 for `"tnc"`, 1984 for `"hqm"`, and 2003 for
+#'   `"trc"` and `"tbi"`.
 #' @returns A [data.table::data.table()] containing the treasury rates.
 #' @family yield curve
 #' @source <https://home.treasury.gov/data/treasury-coupon-issues-and-corporate-bond-yield-curves>
@@ -45,16 +47,29 @@ tr_curve_rate = function(
   x = match.arg(x)
   type = match.arg(type)
   start_year = switch(x, hqm = 1984L, tnc = 1978L, trc = 2003L, tbi = 2003L)
-  x = if (type == "monthly") x else paste0(x, "eom")
   years = seq.int(start_year, 2027L, by = 5L)
+  end_year = max(years) + 4L
   if (!is.null(year)) {
+    if (year < start_year || year > end_year) {
+      stop(
+        sprintf(
+          "`year` must be between %i and %i for \"%s\" data, not %s",
+          start_year,
+          end_year,
+          x,
+          year
+        ),
+        call. = FALSE
+      )
+    }
     years = years[findInterval(year, years)]
   }
+  x = if (type == "monthly") x else paste0(x, "eom")
   urls = vapply(
     years,
     function(year) {
       sprintf(
-        "https://home.treasury.gov/system/files/226/%s_%02d_%02d.%s",
+        "https://home.treasury.gov/system/files/226/%s_%02i_%02i.%s",
         x,
         year %% 100L,
         (year + 4L) %% 100L,
@@ -67,7 +82,7 @@ tr_curve_rate = function(
     urls = sub("88\\.xls$", "88_0.xls", urls)
   }
 
-  months = rep(sprintf("%02d", 1:12), 5L)
+  months = rep(sprintf("%02i", 1:12), 5L)
   res = lapply(seq_along(urls), function(i) {
     tf = tempfile()
     on.exit(unlink(tf), add = TRUE)
@@ -86,7 +101,8 @@ tr_curve_rate = function(
       id.vars = "maturity",
       variable.name = "yearmonth",
       value.name = "rate",
-      na.rm = TRUE
+      na.rm = TRUE,
+      variable.factor = FALSE
     )
     dt[, yearmonth := as.Date(yearmonth)]
     dt[, c("yearmonth", "maturity", "rate")]
@@ -165,11 +181,17 @@ download_data = function(x, col_names, skip, names_to, values_to) {
   curl::curl_download(url, tf)
   dt = setDT(readxl::read_excel(tf, col_names = col_names, skip = skip))
   dt[, 2L := NULL]
-  dt = melt(dt, id.vars = "yearmonth", variable.name = names_to, value.name = values_to)
+  dt = melt(
+    dt,
+    id.vars = "yearmonth",
+    variable.name = names_to,
+    value.name = values_to,
+    variable.factor = FALSE
+  )
   dt[,
     yearmonth := {
       parts = tstrsplit(yearmonth, " ", fixed = TRUE)
-      as.Date(sprintf("%s-%02d-01", parts[[2L]], match(parts[[1L]], month.abb)))
+      as.Date(sprintf("%s-%02i-01", parts[[2L]], match(parts[[1L]], month.abb)))
     }
   ][]
 }
