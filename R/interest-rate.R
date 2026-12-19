@@ -7,16 +7,17 @@
 #' input market prices, which are indicative quotations obtained by the Federal Reserve
 #' Bank of New York at approximately 3:30 PM each business day.
 #'
-#' @param date (`NULL` | `character(1)` | `numeric(1)`)\cr
+#' @param date (`character(1)` | `numeric(1)` | `NULL`)\cr
 #'   Date in format yyyy or yyyymm. If `NULL`, all data is returned. Default `NULL`.
 #' @returns
-#' A [data.table::data.table()] containing the rates, or `NULL` when no entries were found. The
-#' `updated_at` column gives the feed's last update time as a `POSIXct` (UTC).
+#' A [data.table::data.table()] containing the rates. The `updated_at` column gives the feed's
+#' last update time as a `POSIXct` (UTC). If no data has been published for `date`, Treasury
+#' responds with HTTP 404 and an error is raised. `NULL` is returned when the feed has no entries.
 #' @source <https://home.treasury.gov/treasury-daily-interest-rate-xml-feed>
 #' @family interest rate
 #' @export
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' # get data for a single month
 #' tr_yield_curve("202201")
 #' # or for the entire year
@@ -68,7 +69,7 @@ clean_yield_curve = function(dt) {
 #' @family interest rate
 #' @export
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' # get data for a single month
 #' tr_bill_rate("202201")
 #' # or for the entire year
@@ -107,10 +108,10 @@ bill_tranche = function(nm) {
 
 clean_bill_rate = function(dt) {
   dt[, type := gsub("round_b1_", "", tolower(type), fixed = TRUE)]
-  dt[, type := gsub("_2$", "", type)]
+  dt[, type := sub("_2$", "", type)]
   dt[, c("type", "maturity") := tstrsplit(type, "_", fixed = TRUE, keep = 1:2)]
   dt[, maturity := gsub("wk", " weeks", maturity, fixed = TRUE)]
-  dt[, c("date", "type", "maturity", "maturity_date", "cusip", "value")][]
+  setcolorder(dt, c("date", "type", "maturity", "maturity_date", "cusip", "value"))
 }
 
 #' Daily treasury long-term rates
@@ -128,7 +129,7 @@ clean_bill_rate = function(dt) {
 #' @family interest rate
 #' @export
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' # get data for a single month
 #' tr_long_term_rate("202212")
 #' # or for the entire year
@@ -160,7 +161,7 @@ parse_long_term_rate = function(x) {
 clean_long_term_rate = function(dt) {
   dt[, rate_type := gsub("^bc_", "", tolower(rate_type))]
   dt[, rate_type := chartr("_", " ", rate_type)]
-  dt[, rate_type := gsub("(\\d+)(year?)", "\\1 \\2", rate_type)][]
+  dt[, rate_type := sub("(\\d+)year", "\\1 year", rate_type)][]
 }
 
 #' Daily treasury par real yield curve rates
@@ -178,7 +179,7 @@ clean_long_term_rate = function(dt) {
 #' @family interest rate
 #' @export
 #' @examples
-#' \donttest{
+#' \dontrun{
 #' # get data for a single month
 #' tr_real_yield_curve("202201")
 #' # or for the entire year

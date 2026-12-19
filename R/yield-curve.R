@@ -19,7 +19,7 @@
 #'   * `"tbi"`: The Treasury Breakeven Inflation (TBI) Curve.
 #' @param type (`character(1)`)\cr
 #'   Either `"monthly"` or `"end-of-month"`. Default is `"monthly"`.
-#' @param year (`NULL` | `integer(1)`)\cr
+#' @param year (`integer(1)` | `NULL`)\cr
 #'   Year to download. Default is `NULL`. If `NULL`, then all available years are downloaded. The
 #'   earliest year available depends on `x`: 1978 for `"tnc"`, 1984 for `"hqm"`, and 2003 for
 #'   `"trc"` and `"tbi"`.
@@ -65,35 +65,24 @@ tr_curve_rate = function(
     years = years[findInterval(year, years)]
   }
   x = if (type == "monthly") x else paste0(x, "eom")
-  urls = vapply(
-    years,
-    function(year) {
-      sprintf(
-        "https://home.treasury.gov/system/files/226/%s_%02i_%02i.%s",
-        x,
-        year %% 100L,
-        (year + 4L) %% 100L,
-        if (year >= 2023L && !startsWith(x, "hqm")) "xlsx" else "xls"
-      )
-    },
-    ""
+  urls = sprintf(
+    "https://home.treasury.gov/system/files/226/%s_%02i_%02i.%s",
+    x,
+    years %% 100L,
+    (years + 4L) %% 100L,
+    ifelse(years >= 2023L & !startsWith(x, "hqm"), "xlsx", "xls")
   )
   if (x == "hqmeom") {
     urls = sub("88\\.xls$", "88_0.xls", urls)
   }
 
-  months = rep(sprintf("%02i", 1:12), 5L)
   res = lapply(seq_along(urls), function(i) {
     tf = tempfile()
     on.exit(unlink(tf), add = TRUE)
     curl::curl_download(urls[[i]], tf)
-    dt = setDT(readxl::read_excel(tf, skip = 4L, .name_repair = function(nms) {
-      year = years[[i]]
-      years = rep(year:(year + 4L), each = 12L)
-      nms = paste(years, months, "01", sep = "-")
-      nms = c("maturity", "tmp", nms)
-      nms
-    }))
+    months = seq(as.Date(sprintf("%i-01-01", years[[i]])), by = "month", length.out = 60L)
+    col_names = c("maturity", "tmp", format(months))
+    dt = setDT(readxl::read_excel(tf, skip = 4L, .name_repair = \(nms) col_names))
     dt[, 2L := NULL]
     dt[, names(.SD) := lapply(.SD, as.numeric), .SDcols = is.logical]
     dt = melt(
@@ -105,7 +94,7 @@ tr_curve_rate = function(
       variable.factor = FALSE
     )
     dt[, yearmonth := as.Date(yearmonth)]
-    dt[, c("yearmonth", "maturity", "rate")]
+    setcolorder(dt, c("yearmonth", "maturity", "rate"))
   })
   rbindlist(res)
 }
@@ -139,7 +128,7 @@ tr_par_yield = function(x = c("hqm", "tnc", "trc"), type = c("monthly", "end-of-
     sfx = "eom_qh_pars"
   }
   x = paste0(x, sfx)
-  download_data(x, nms, 6L, "maturity", "par_yield")
+  download_data(x, nms, "maturity", "par_yield")
 }
 
 #' @rdname tr_curve_rate
@@ -171,15 +160,15 @@ tr_forward_rate = function(x = c("tnc", "trc", "tbi"), type = c("monthly", "end-
     "10-year forward rate 10 years hence",
     "1-year forward rate 30 years hence"
   )
-  download_data(x, nms, 6L, "type", "forward_rate")
+  download_data(x, nms, "type", "forward_rate")
 }
 
-download_data = function(x, col_names, skip, names_to, values_to) {
+download_data = function(x, col_names, names_to, values_to) {
   url = sprintf("https://home.treasury.gov/system/files/226/%s.xls", x)
   tf = tempfile()
   on.exit(unlink(tf), add = TRUE)
   curl::curl_download(url, tf)
-  dt = setDT(readxl::read_excel(tf, col_names = col_names, skip = skip))
+  dt = setDT(readxl::read_excel(tf, col_names = col_names, skip = 6L))
   dt[, 2L := NULL]
   dt = melt(
     dt,

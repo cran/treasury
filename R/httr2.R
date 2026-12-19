@@ -14,8 +14,7 @@ treasury = function(data, date, parse, clean = identity) {
 }
 
 tr_updated = function(resps) {
-  resp = if (inherits(resps, "list")) resps_successes(resps)[[1L]] else resps
-  xml_updated(resp_body_xml(resp))
+  xml_updated(resp_body_xml(resps[[1L]]))
 }
 
 tr_make_request = function(data, date) {
@@ -34,16 +33,17 @@ tr_make_request = function(data, date) {
     date = "all"
   }
 
-  nm = "field_tdr_date_value"
-  if (nchar(date) == 6L) {
-    nm = paste(nm, "month", sep = "_")
-  }
+  monthly = nchar(date) == 6L
   req = request(
     "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml" # nolint
   ) |>
     req_user_agent(treasury_user_agent()) |>
-    req_url_query(data = data, "{nm}" := date) |> # nolint
-    req_retry(max_tries = 3L) |>
+    req_url_query(
+      data = data,
+      field_tdr_date_value = if (!monthly) date,
+      field_tdr_date_value_month = if (monthly) date
+    ) |>
+    req_retry(max_tries = 3L, retry_on_failure = TRUE) |>
     req_tr_cache()
 
   if (date == "all") {
@@ -53,20 +53,13 @@ tr_make_request = function(data, date) {
       max_reqs = Inf
     )
   } else {
-    req_perform(req)
+    list(req_perform(req))
   }
 }
 
 tr_process_response = function(resps, fn) {
-  if (inherits(resps, "list")) {
-    dt = resps |>
-      resps_successes() |>
-      resps_data(\(resp) tr_parse_response(resp, fn))
-    # resps_data() combines with vctrs, which drops data.table's over-allocation
-    if (is.null(dt)) NULL else setalloccol(dt)
-  } else {
-    tr_parse_response(resps, fn)
-  }
+  dt = rbindlist(lapply(resps, tr_parse_response, fn))
+  if (nrow(dt) == 0L) NULL else dt
 }
 
 tr_entries = function(resp) {

@@ -10,12 +10,13 @@
 tr_real_yield_curve(date = NULL)
 }
 \arguments{
-\item{date}{(\code{NULL} | \code{character(1)} | \code{numeric(1)})\cr
+\item{date}{(\code{character(1)} | \code{numeric(1)} | \code{NULL})\cr
 Date in format yyyy or yyyymm. If \code{NULL}, all data is returned. Default \code{NULL}.}
 }
 \value{
-A \code{\link[data.table:data.table]{data.table::data.table()}} containing the rates, or \code{NULL} when no entries were found. The
-\code{updated_at} column gives the feed's last update time as a \code{POSIXct} (UTC).
+A \code{\link[data.table:data.table]{data.table::data.table()}} containing the rates. The \code{updated_at} column gives the feed's
+last update time as a \code{POSIXct} (UTC). If no data has been published for \code{date}, Treasury
+responds with HTTP 404 and an error is raised. \code{NULL} is returned when the feed has no entries.
 }
 \description{
 The par real curve, which relates the par real yield on a Treasury Inflation
@@ -27,7 +28,7 @@ each business day. Treasury began publishing this series on January 2, 2004.
 At that time Treasury released 1 year of historical data.
 }
 \examples{
-\donttest{
+\dontrun{
 # get data for a single month
 tr_real_yield_curve("202201")
 # or for the entire year
